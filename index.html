@@ -368,8 +368,8 @@ function nextNumero(){const ns=S.orders.map(o=>parseInt(o.numero,10)).filter(n=>
 
 /* ---------- camada de dados: Supabase (login por e-mail, dados por usuário, administrador vê todos) ---------- */
 /* >>> PREENCHA estas duas linhas com os dados do seu projeto (Supabase > Project Settings > API) <<< */
-const SB_URL='us-east-2';
-const SB_KEY='izwvxywcmbaainmytjxs';
+const SB_URL='https://izwvxywcmbaainmytjxs.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6d3Z4eXdjbWJhYWlubXl0anhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NDI4NDQsImV4cCI6MjExMTIxODg0NH0.kcDc3M9tWwPJeLNGvlNUpkKSdK-x0VpYh7nATyGrpPc';
 let sb=null, me=null, perfil=null, ownerId=null, perfis=[], chan=null, authMode='login', authMsg='', authBusy=false;
 const isAdmin=()=>!!(perfil&&perfil.role==='admin');
 async function put(c,obj){
