@@ -380,7 +380,7 @@ async function put(c,obj){
     if(r.error)throw r.error;
     const rec=Object.assign({id:id},data),i=S[c].findIndex(x=>x.id===id);if(i>=0)S[c][i]=rec;else S[c].push(rec);
     render();return id;
-  }catch(e){toast('Não foi possível salvar. Confira a conexão e tente novamente.');return null}
+  }catch(e){console.error(e);toast('Erro ao salvar: '+((e&&(e.message||e.code))||'desconhecido'));return null}
 }
 async function remove(c,id){
   try{
@@ -413,7 +413,7 @@ function listen(){
 }
 async function openOwner(id){
   ownerId=id;backend='db';loading=true;COLS.forEach(c=>{S[c]=[]});render();
-  try{await loadAll();listen()}catch(e){toast('Falha ao carregar os dados. Recarregue a página.')}
+  try{await loadAll();listen()}catch(e){console.error(e);toast('Erro ao carregar: '+((e&&(e.message||e.code))||'desconhecido'))}
   loading=false;render();
 }
 async function enter(user){
