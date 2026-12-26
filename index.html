@@ -226,6 +226,7 @@ a.btn{color:var(--ink);text-decoration:none}
 <div id="toast" class="toast" role="status" hidden></div>
 <input type="file" id="xlfile" accept=".xlsx,.xls,.csv" hidden>
 <input type="file" id="xlfile2" accept=".xlsx,.xls,.csv" hidden>
+<input type="file" id="xlfile3" accept=".xlsx,.xls,.csv" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -369,7 +370,7 @@ function nextNumero(){const ns=S.orders.map(o=>parseInt(o.numero,10)).filter(n=>
 /* ---------- camada de dados: Supabase (login por e-mail, dados por usuário, administrador vê todos) ---------- */
 /* >>> PREENCHA estas duas linhas com os dados do seu projeto (Supabase > Project Settings > API) <<< */
 const SB_URL='https://izwvxywcmbaainmytjxs.supabase.co';
-const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6d3Z4eXdjbWJhYWlubXl0anhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NDI4NDQsImV4cCI6MjExMTIxODg0NH0.kcDc3M9tWwPJeLNGvlNUpkKSdK-x0VpYh7nATyGrpPc';
+const SB_KEY='sb_publishable_dov5CoPPCfF3S1xTaA_sZA_QkifOAZ7';
 let sb=null, me=null, perfil=null, ownerId=null, perfis=[], chan=null, authMode='login', authMsg='', authBusy=false;
 const isAdmin=()=>!!(perfil&&perfil.role==='admin');
 async function put(c,obj){
@@ -426,7 +427,7 @@ async function enter(user){
 }
 async function init(){
   render();
-  if(!window.supabase||SB_URL.indexOf('COLE_')===0){backend='config';loading=false;render();return}
+  if(!window.supabase||SB_URL.indexOf('COLE_')===0||SB_KEY.indexOf('COLE_')===0){backend='config';loading=false;render();return}
   sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')setTimeout(()=>{me=null;perfil=null;ownerId=null;if(chan){sb.removeChannel(chan);chan=null}backend='auth';loading=false;render()},0)});
   const s=await sb.auth.getSession();
@@ -656,13 +657,13 @@ function resProdutos(){
   if(ui.cadEmp!=='todas')ps=ps.filter(p=>p.companyId===ui.cadEmp);
   if(q)ps=ps.filter(p=>norm([p.nome,p.codigo,Co(p.companyId)?Co(p.companyId).nome:''].join(' ')).indexOf(q)>=0);
   ps.sort((a,b)=>String(Co(a.companyId)?Co(a.companyId).nome:'').localeCompare(String(Co(b.companyId)?Co(b.companyId).nome:''),'pt-BR')||byNome(a,b));
-  if(!ps.length)return empty(S.products.length?'Nenhum produto neste filtro.':'Nenhum produto cadastrado ainda.',S.products.length||!S.companies.length?'':'<button class="btn pri" data-act="new-product">Cadastrar produto</button>');
+  if(!ps.length)return empty(S.products.length?'Nenhum produto neste filtro.':'Nenhum produto cadastrado ainda.',S.products.length?'':'<div class="acts" style="justify-content:center">'+(S.companies.length?'<button class="btn pri" data-act="new-product">Cadastrar produto</button>':'')+'<button class="btn" data-act="xp-import">Importar planilha</button></div>');
   return '<div class="lg" style="--cols:minmax(0,2.4fr) 70px 110px 110px"><div class="lg-h"><span>Produto</span><span>Unidade</span><span class="r">Peso por un.</span><span class="r">Preço</span></div>'
    +ps.map(p=>'<div class="lg-r" data-act="edit-product" data-id="'+p.id+'" role="button" tabindex="0"><div class="c p"><strong>'+esc(p.nome)+'</strong><span class="sub">'+(p.codigo?'<span class="mono">'+esc(p.codigo)+'</span> · ':'')+esc(Co(p.companyId)?Co(p.companyId).nome:'—')+'</span></div><span class="brk"></span>'
      +'<div class="c s" data-l="Unidade">'+esc(p.unit||'un')+'</div><div class="c s r num" data-l="Peso">'+kg(p.peso)+'</div><div class="c v r num"><strong>'+brl(p.price)+'</strong></div></div>').join('')+'</div>';
 }
 function vCadastros(){
-  const acts=ui.cadTab==='empresas'?'<button class="btn pri" data-act="new-company">'+ico('plus')+'Nova empresa</button>':'<button class="btn pri" data-act="new-product">'+ico('plus')+'Novo produto</button>';
+  const acts=ui.cadTab==='empresas'?'<button class="btn pri" data-act="new-company">'+ico('plus')+'Nova empresa</button>':'<button class="btn" data-act="xp-template">Modelo Excel</button><button class="btn" data-act="xp-export">Exportar Excel</button><button class="btn" data-act="xp-import">Importar planilha</button><button class="btn pri" data-act="new-product">'+ico('plus')+'Novo produto</button>';
   let tb='<div class="tb">'+seg('cadTab',[['empresas','Empresas',S.companies.length],['produtos','Produtos',S.products.length]],ui.cadTab)+'</div>';
   if(ui.cadTab==='produtos')tb+='<div class="tb"><input class="search" id="q-produtos" type="search" data-q="produtos" placeholder="Buscar produto ou código" value="'+esc(ui.q.produtos)+'"><select id="f-cadEmp" data-f="cadEmp" aria-label="Empresa"><option value="todas">Todas as empresas</option>'+S.companies.slice().sort(byNome).map(c=>'<option value="'+c.id+'"'+(ui.cadEmp===c.id?' selected':'')+'>'+esc(c.nome)+'</option>').join('')+'</select></div>';
   return vh('Cadastros','Empresas representadas e o catálogo de cada uma',acts)+tb+'<div id="res">'+(ui.cadTab==='empresas'?resEmpresas():resProdutos())+'</div>';
@@ -1950,6 +1951,129 @@ H['xo-template']=()=>{closeModal();xoTemplate()};
 H['xo-import']=()=>{const i=document.getElementById('xlfile2');if(i)i.click()};
 H['xo-run']=()=>{runOrderImport()};
 {const xi=document.getElementById('xlfile2');if(xi)xi.addEventListener('change',()=>{const f=xi.files&&xi.files[0];xi.value='';if(f)readXlOrders(f)})}
+/* ---------- produtos: importar e exportar Excel ---------- */
+const XP_COLS=[['empresa','Empresa representada',28],['codigo','Código',14],['nome','Descrição do produto',42],['unit','Unidade',10],['peso','Peso por unidade (kg)',22],['preco','Preço unitário (R$)',20]];
+const XP_ALIAS={empresa:['empresa representada','empresa','representada','fornecedor','fabricante'],codigo:['codigo','cod','codigo do produto','sku'],nome:['descricao do produto','descricao','produto','nome','nome do produto'],unit:['unidade','un','unidade de venda','embalagem'],peso:['peso por unidade kg','peso por unidade','peso kg','peso'],preco:['preco unitario r','preco unitario','preco','valor','preco r']};
+const XP_MAX=1000;
+let xpPlan=null,xpBusy=false;
+const xpNum=v=>{if(typeof v==='number')return v;let s=String(v==null?'':v).replace(/[^\d,.\-]/g,'');if(!s)return String(v==null?'':v).trim()===''?null:NaN;if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');const x=parseFloat(s);return isFinite(x)?x:NaN};
+function xpParse(rows){
+  let hdr=null;
+  for(let i=0;i<Math.min(rows.length,10)&&!hdr;i++){
+    const map={};let n=0;
+    (rows[i]||[]).forEach((c,j)=>{const h=hnorm(c);if(!h)return;for(const k in XP_ALIAS){if(map[k]==null&&XP_ALIAS[k].indexOf(h)>=0){map[k]=j;n++;break}}});
+    if(n>=2&&map.nome!=null)hdr={row:i,map:map};
+  }
+  const out={headerOk:!!hdr,items:[],erros:[],novas:[],truncated:false};
+  if(!hdr)return out;
+  const get=(r,k)=>hdr.map[k]==null?'':r[hdr.map[k]];
+  const cos=new Map();S.companies.forEach(c=>cos.set(hnorm(c.nome),c));
+  const novas=new Map(),seen=new Map();let count=0;
+  for(let i=hdr.row+1;i<rows.length;i++){
+    const r=rows[i]||[];
+    if(!r.some(c=>cellStr(c)!==''))continue;
+    if(++count>XP_MAX){out.truncated=true;break}
+    const ln=i+1,nome=cellStr(get(r,'nome')),emp=cellStr(get(r,'empresa'));
+    if(!nome){out.erros.push('Linha '+ln+': sem descrição do produto, ignorada.');continue}
+    if(!emp){out.erros.push('Linha '+ln+': sem empresa representada, ignorada.');continue}
+    const ek=hnorm(emp);let co=cos.get(ek),nova=false;
+    if(!co){co=novas.get(ek);if(!co){co={id:'__nova'+novas.size,nome:emp};novas.set(ek,co)}nova=true}
+    const codigo=cellStr(get(r,'codigo')),unit=cellStr(get(r,'unit')),warns=[];
+    let peso=xpNum(get(r,'peso')),preco=xpNum(get(r,'preco'));
+    if(Number.isNaN(peso)||(peso!=null&&peso<0)){warns.push('Linha '+ln+': peso inválido, ignorado.');peso=null}
+    if(Number.isNaN(preco)||(preco!=null&&preco<0)){warns.push('Linha '+ln+': preço inválido, ignorado.');preco=null}
+    const key=ek+'|'+(codigo?'c:'+hnorm(codigo):'n:'+hnorm(nome));
+    let ex=null;
+    if(!nova)ex=S.products.find(p=>p.companyId===co.id&&((codigo&&hnorm(p.codigo)===hnorm(codigo))||hnorm(p.nome)===hnorm(nome)))||null;
+    const f={nome:nome};if(codigo)f.codigo=codigo;if(unit)f.unit=unit;if(peso!=null)f.peso=peso;if(preco!=null)f.price=preco;
+    const rec=ex?Object.assign(clone(ex),f):Object.assign({companyId:co.id,codigo:'',unit:'un',peso:0,price:0},f);
+    const it={status:ex?'atualizar':'novo',rec:rec,co:co,nova:nova,warns:warns,ln:ln};
+    if(seen.has(key)){const j=seen.get(key);out.erros.push('Linha '+ln+': produto repetido na planilha (vale a última linha).');out.items[j]=it}
+    else{seen.set(key,out.items.length);out.items.push(it)}
+  }
+  out.novas=Array.from(novas.values());
+  return out;
+}
+function xpRead(f){
+  const X=xlLib();if(!X)return;
+  if(f.size>8*1024*1024){toast('Arquivo grande demais. Use uma planilha de até 8 MB.');return}
+  const csv=/\.(csv|txt)$/i.test(f.name),fr=new FileReader();
+  fr.onerror=()=>toast('Não foi possível abrir o arquivo.');
+  fr.onload=()=>{
+    let rows;
+    try{
+      const wb=csv?X.read(fr.result,{type:'string'}):X.read(new Uint8Array(fr.result),{type:'array'});
+      const nm=wb.SheetNames.find(n=>hnorm(n)==='produtos')||wb.SheetNames[0];
+      rows=X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:''});
+    }catch(e){toast('Não foi possível ler o arquivo. Use .xlsx, .xls ou .csv.');return}
+    xpPlan=xpParse(rows);xpPlan.nome=f.name;xpShow();
+  };
+  if(csv)fr.readAsText(f,'UTF-8');else fr.readAsArrayBuffer(f);
+}
+function xpShow(){
+  const p=xpPlan;
+  if(!p.headerOk){modal('Importar produtos','<p class="err">Não encontrei os títulos das colunas (Empresa representada e Descrição do produto). Baixe o modelo, preencha a aba Produtos e tente de novo.</p>','<button class="btn" data-act="xp-template">Baixar modelo</button><button class="btn pri" data-act="close">Fechar</button>');return}
+  const nn=p.items.filter(x=>x.status==='novo').length,nu=p.items.filter(x=>x.status==='atualizar').length;
+  const probs=p.erros.concat([].concat.apply([],p.items.map(x=>x.warns)));
+  const body='<div class="hist"><strong>'+esc(p.nome)+'</strong><br>'+p.items.length+' produtos válidos: '+nn+' novos e '+nu+' já cadastrados.'+(p.erros.length?' '+p.erros.length+' avisos de linhas.':'')+'</div>'
+   +(p.novas.length?'<div class="note warn">Empresas que ainda não existem e serão criadas (comissão 0%, ajuste depois em Cadastros): <strong>'+p.novas.map(c=>esc(c.nome)).join(', ')+'</strong>. Se algum nome estiver escrito diferente do cadastro, cancele e corrija a planilha.</div>':'')
+   +(nu?'<div class="fld"><span class="l">Produtos que já existem</span><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="radio" name="xpmode" value="atualizar" checked> Atualizar com os campos preenchidos na planilha</label><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="radio" name="xpmode" value="novos"> Importar só os produtos novos</label></div>':'')
+   +(p.truncated?'<p class="err">Só as primeiras '+XP_MAX+' linhas foram lidas. Divida a planilha para importar o restante.</p>':'')
+   +(probs.length?'<div class="sec">Avisos ('+probs.length+')</div><div class="hist" style="max-height:180px;overflow:auto">'+probs.slice(0,40).map(esc).join('<br>')+(probs.length>40?'<br>… e mais '+(probs.length-40):'')+'</div>':'');
+  modal('Importar produtos',body,'<button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="xp-run"'+(p.items.length?'':' disabled')+'>Importar '+p.items.length+' produtos</button>');
+}
+async function xpRun(){
+  if(xpBusy)return;
+  const p=xpPlan;if(!p||!p.items.length)return;
+  const r=ovl.querySelector('input[name=xpmode]:checked'),mode=r?r.value:'atualizar';
+  const list=p.items.filter(x=>mode==='atualizar'||x.status==='novo');
+  xpBusy=true;xpPlan=null;
+  try{
+    const idMap={};let falha=false;
+    toast('Importando '+list.length+' produtos…');
+    for(const c of p.novas){
+      if(!list.some(x=>x.co===c))continue;
+      const id=await put('companies',{nome:c.nome,commPct:0,whatsapp:'',email:'',obs:''});
+      if(!id){falha=true;break}idMap[c.id]=id;
+    }
+    let nn=0,nu=0;
+    for(let i=0;i<list.length&&!falha;i+=5){
+      const chunk=list.slice(i,i+5);
+      const res=await Promise.all(chunk.map(x=>{const rec=x.rec;if(idMap[rec.companyId])rec.companyId=idMap[rec.companyId];return put('products',rec)}));
+      res.forEach((id,k)=>{if(!id)falha=true;else if(chunk[k].status==='novo')nn++;else nu++});
+    }
+    closeModal();
+    toast((falha?'Importação interrompida. ':'Importação concluída. ')+nn+' novos, '+nu+' atualizados.');
+  }finally{xpBusy=false}
+}
+function xpExport(){
+  const X=xlLib();if(!X)return;
+  const ps=S.products.slice().sort((a,b)=>String(Co(a.companyId)?Co(a.companyId).nome:'').localeCompare(String(Co(b.companyId)?Co(b.companyId).nome:''),'pt-BR')||byNome(a,b));
+  const rows=ps.map(p=>[Co(p.companyId)?Co(p.companyId).nome:'',p.codigo||'',p.nome||'',p.unit||'un',+p.peso||0,+p.price||0]);
+  const wb=X.utils.book_new();
+  X.utils.book_append_sheet(wb,xlSheet([XP_COLS.map(c=>c[1])].concat(rows),XP_COLS.map(c=>c[2])),'Produtos');
+  xlSave(wb,'produtos-'+today()+'.xlsx');
+}
+function xpTemplate(){
+  const X=xlLib();if(!X)return;
+  const wb=X.utils.book_new();
+  X.utils.book_append_sheet(wb,xlSheet([XP_COLS.map(c=>c[1])],XP_COLS.map(c=>c[2])),'Produtos');
+  X.utils.book_append_sheet(wb,xlSheet([['Empresas cadastradas (copie o nome exatamente)']].concat(S.companies.slice().sort(byNome).map(c=>[c.nome])),[48]),'Empresas');
+  X.utils.book_append_sheet(wb,xlSheet([['Como preencher a planilha de produtos'],[''],
+   ['1. Mantenha a primeira linha (títulos) e preencha uma linha por produto, a partir da linha 2.'],
+   ['2. Empresa representada e Descrição do produto são obrigatórias.'],
+   ['3. O nome da empresa deve ser igual ao cadastro (veja a aba Empresas). Empresa que ainda não existe é criada automaticamente, com comissão 0%.'],
+   ['4. Unidade: cx, fardo, un, kg, saco... Se ficar em branco, vale "un".'],
+   ['5. Peso por unidade em kg e preço unitário em reais. Pode usar vírgula (12,50).'],
+   ['6. Produto que já existe (mesma empresa e mesmo código ou mesma descrição) é atualizado com os campos preenchidos.']],[110]),'Instruções');
+  xlSave(wb,'modelo-produtos.xlsx');
+}
+H['xp-export']=()=>xpExport();
+H['xp-template']=()=>{closeModal();xpTemplate()};
+H['xp-import']=()=>{const i=document.getElementById('xlfile3');if(i)i.click()};
+H['xp-run']=()=>{xpRun()};
+{const xi=document.getElementById('xlfile3');if(xi)xi.addEventListener('change',()=>{const f=xi.files&&xi.files[0];xi.value='';if(f)xpRead(f)})}
+
 init();
 })();
 </script>
